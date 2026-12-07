@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Commandes">
+<meta name="theme-color" content="#3a2117">
+<title>Commandes Charlie's</title>
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de travail, net et rapide, aux couleurs de Charlie's Coffee
+   IDEA: le carnet de commandes accroché dans la caravane
+   PICTURE: la file des commandes du jour, regroupées par date de retrait
+   COLOUR+TYPE: brun espresso, kraft, framboise pour ce qui attend une action ; Yellowtail pour la signature, Rubik pour tout le reste
+   LAYOUT: une colonne, barre d'onglets en haut, cartes de commande pleine largeur */
+:root{color-scheme:light dark;--bg:light-dark(#f7efe4,#1a100b);--card:light-dark(#fff,#26180f);--ink:light-dark(#2e1a12,#f6e9dc);--soft:light-dark(#7a5a48,#c9ad98);--line:light-dark(#ead8c3,#3d2a1f);--brown:#3a2117;--kraft:#e2b781;--rasp:#d93a63;--ok:light-dark(#2f7a4a,#6fcf8f);--okbg:light-dark(#e3f3e8,#173322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--rasp);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--brown);color:#f6e9dc;padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:10}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 16px;max-width:760px;margin:0 auto}
+.logo{font:400 28px/1 Yellowtail,cursive;margin-right:auto}.logo small{font:500 14px Rubik,sans-serif;color:var(--kraft);margin-left:8px}
+.who{font-size:14px;color:#e6d2bf}.out{background:transparent;border:2px solid #f6e9dc55;color:#f6e9dc;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px}
+.tabs{display:flex;gap:6px;padding:0 16px 12px;max-width:760px;margin:0 auto;overflow-x:auto}
+.tab{flex:none;min-height:42px;padding:0 14px;border-radius:999px;border:0;background:#ffffff1a;color:#f6e9dc;font-weight:600;font-size:15px}
+.tab[aria-selected=true]{background:#f6e9dc;color:var(--brown)}
+.tab b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--rasp);color:#fff;font-size:12px;margin-left:6px}
+.status{font-size:13px;padding:6px 16px;text-align:center;background:#00000033;color:#e6d2bf}
+</style>
+<header>
+  <div class="hd"><div class="logo">Charlie's<small>Commandes</small></div><span class="who" id="who"></span><button class="out" id="logout" hidden>Déconnexion</button></div>
+  <div class="tabs" id="tabs" role="tablist" hidden></div>
+  <div class="status" id="status" hidden></div>
+</header>
+
+<style>
+.login{max-width:420px;margin:48px auto;padding:0 16px}
+.login h1{font-size:32px;line-height:1.05;margin:0 0 8px}.login p{color:var(--soft);margin:0 0 20px}
+.login label{display:block;font-weight:600;font-size:15px;margin:14px 0 4px}
+.login input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.big{width:100%;min-height:50px;border:0;border-radius:999px;background:var(--rasp);color:#fff;font-weight:700;font-size:17px;margin-top:20px}
+.err{color:var(--rasp);min-height:22px;font-size:15px;margin-top:10px}
+</style>
+<section class="login" id="login" hidden>
+  <h1>Bonjour !</h1>
+  <p>Connectez-vous avec votre compte pour voir les commandes du site.</p>
+  <form id="loginForm" novalidate>
+    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="big" type="submit" id="loginBtn">Se connecter</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</section>
+
+<style>
+main{padding:16px 0 40px}
+.prod{background:var(--brown);color:#f6e9dc;border-radius:20px;padding:16px 18px;margin-bottom:20px}
+.prod h2{font-size:20px;margin:0 0 4px}.prod p{margin:0 0 10px;color:#e6d2bf;font-size:14px}
+.pday{border-top:1px solid #ffffff22;padding:10px 0}.pday:first-of-type{border-top:0}
+.pday h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}.pday h3 span:last-child{color:var(--kraft);white-space:nowrap;flex:none}
+.fl{display:flex;flex-wrap:wrap;gap:6px}.fl span{background:#ffffff1a;border-radius:999px;padding:4px 10px;font-size:14px}.fl b{color:var(--kraft)}
+.group{margin:22px 0 10px;font-size:18px;font-weight:800;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}
+.group small{font-weight:500;color:var(--soft);font-size:14px;white-space:nowrap}
+.order{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.order.new{border-color:var(--rasp);box-shadow:0 0 0 3px #d93a6322}
+.oh{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.oh h3{font-size:18px;margin:0;flex:1}.oh .tot{font-weight:800;font-size:18px;white-space:nowrap}
+.meta{font-size:14px;color:var(--soft);margin:2px 0 8px}.meta a{color:inherit}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px}
+.p-nouvelle{background:var(--rasp);color:#fff}.p-acceptee{background:var(--okbg);color:var(--ok)}.p-retiree{background:var(--line);color:var(--soft)}.p-refusee{background:var(--line);color:var(--soft);text-decoration:line-through}
+.items{margin:0;padding:0;list-style:none;font-size:15px}.items li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.items li span:last-child{white-space:nowrap;color:var(--soft)}
+.box{font-size:14px;color:var(--soft);margin-top:6px}
+.note{background:light-dark(#fff6e0,#33261a);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button,.acts a{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+.acts .yes{background:var(--ok);border-color:var(--ok);color:#fff}.acts .main{background:var(--rasp);border-color:var(--rasp);color:#fff}
+.empty{text-align:center;color:var(--soft);padding:48px 12px}
+.allcs{width:100%;min-height:46px;border-radius:999px;border:2px dashed var(--rasp);background:transparent;color:var(--rasp);font-weight:700;font-size:15px;margin:0 0 12px}
+.sheet{position:fixed;inset:auto 0 0 0;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0005;z-index:40;max-width:760px;margin:0 auto}
+.sheet h3{margin:0 0 6px;font-size:20px}.sheet p{margin:0 0 10px;color:var(--soft);font-size:15px}
+.sheet textarea{width:100%;height:90px;font-size:13px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.sheet .row{display:flex;gap:8px;margin-top:10px}.sheet .row button{flex:1;min-height:46px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.sheet .row .main{background:var(--rasp);border-color:var(--rasp);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);background:var(--brown);color:#f6e9dc;padding:12px 18px;border-radius:999px;transition:transform .25s,visibility .25s;z-index:30;font-weight:500;visibility:hidden}
+.toast.on{transform:translateX(-50%);visibility:visible}
+.demo{font-size:13px;color:var(--soft);text-align:center;margin:0 0 12px}
+</style>
+<main class="wrap" id="app" hidden>
+  <p class="demo" id="demoNote" hidden>Mode démonstration : commandes d'exemple, rien n'est enregistré.</p>
+  <div id="prod"></div>
+  <div id="list"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" hidden><h3 id="shT">Commande copiée</h3><p id="shP"></p><textarea id="shX" readonly></textarea><div class="row"><button class="main" id="shC">Copier à nouveau</button><button id="shF">Fermer</button></div></div>
+
+<script>
+{
+const FIREBASE={apiKey:"AIzaSyBhg89CS9guqFGz7EFJ_idvFtdAP_Nv2-o",authDomain:"charlies-coffee-8dced.firebaseapp.com",projectId:"charlies-coffee-8dced",storageBucket:"charlies-coffee-8dced.firebasestorage.app",messagingSenderId:"497741828794",appId:"1:497741828794:web:4ea9df3141a0b848452883"};
+const FB_VER="11.0.2";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>(+n||0).toFixed(2).replace(".",",")+" €";
+const pd=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const todayStr=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`};
+const fmtDate=s=>s?pd(s).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"Date à définir";
+const ref=o=>"#"+o.id.slice(0,6).toUpperCase();
+const OPT={lait:"lait végétal",sirop:"sirop",chantilly:"chantilly"};
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2200)}
+
+let ORDERS=[],tab="todo",fb=null,demo=location.hash==="#demo",seen=null,user="";
+const TABS=[["todo","À traiter"],["upcoming","À venir"],["past","Historique"]];
+
+/* ----- filtres ----- */
+const isPast=o=>o.retrait?.date&&o.retrait.date<todayStr();
+function inTab(o,t){if(t==="todo")return o.status==="nouvelle";
+ if(t==="upcoming")return (o.status==="acceptee"||o.status==="nouvelle")&&!isPast(o);
+ return o.status==="retiree"||o.status==="refusee"||isPast(o)}
+function renderTabs(){const n=ORDERS.filter(o=>o.status==="nouvelle").length;
+ $("#tabs").innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}${k==="todo"&&n?`<b>${n}</b>`:""}</button>`).join("");
+ document.title=(n?`(${n}) `:"")+"Commandes Charlie's"}
+
+/* ----- production : cookies par goût et par date ----- */
+function renderProd(){const act=ORDERS.filter(o=>(o.status==="nouvelle"||o.status==="acceptee")&&!isPast(o));
+ const by={};act.forEach(o=>{const k=o.retrait?.date||"";const d=by[k]||(by[k]={n:0,fl:{},ev:o.retrait?.evenement||o.retrait?.lieu||""});
+  (o.lignes||[]).filter(l=>l.categorie==="cookie").forEach(l=>{d.n+=l.q;d.fl[l.nom]=(d.fl[l.nom]||0)+l.q})});
+ const days=Object.keys(by).filter(k=>by[k].n).sort((a,b)=>(a||"9")<(b||"9")?-1:1);
+ $("#prod").innerHTML=days.length?`<section class="prod"><h2>Cookies à prévoir</h2><p>Commandes nouvelles et acceptées, par date de retrait.</p>${days.map(k=>`<div class="pday"><h3><span class="l">${esc(fmtDate(k))}${by[k].ev?" · "+esc(by[k].ev):""}</span><span>${by[k].n} cookie${by[k].n>1?"s":""}</span></h3><div class="fl">${Object.entries(by[k].fl).sort((a,b)=>b[1]-a[1]).map(([f,q])=>`<span><b>${q}</b> ${esc(f)}</span>`).join("")}</div></div>`).join("")}</section>`:"";}
+
+/* ----- liste ----- */
+function smsText(o,kind){const p=(o.client?.nom||"").split(" ")[0];const q=o.retrait?.date?fmtDate(o.retrait.date):"la date convenue";
+ return kind==="ok"?`Bonjour ${p}, c'est Charlie's Coffee ! Votre commande ${ref(o)} (${eur(o.total)}) est confirmée. On vous attend ${q} vers ${o.retrait?.heure||""}${o.retrait?.evenement?" au "+o.retrait.evenement:""}. À bientôt !`
+  :`Bonjour ${p}, c'est Charlie's Coffee. Désolés, nous ne pouvons pas honorer votre commande ${ref(o)} pour ${q}. N'hésitez pas à repasser commande pour une autre date !`}
+const smsHref=(o,k)=>`sms:${(o.client?.tel||"").replace(/[^\d+]/g,"")}?&body=${encodeURIComponent(smsText(o,k))}`;
+function card(o){const st=o.status||"nouvelle";const lbl={nouvelle:"Nouvelle",acceptee:"Acceptée",retiree:"Retirée",refusee:"Refusée"}[st]||st;
+ const c=o.cookies||{};const boxes=[c.boites6?`${c.boites6} boîte${c.boites6>1?"s":""} de 6`:"",c.boites4?`${c.boites4} boîte${c.boites4>1?"s":""} de 4`:"",c.unites?`${c.unites} à l'unité`:""].filter(Boolean).join(" + ");
+ const when=o.createdAt?new Date(o.createdAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+ let acts="";
+ if(st==="nouvelle")acts=`<button class="yes" data-act="acceptee" data-id="${esc(o.id)}">Accepter</button><button data-act="refusee" data-id="${esc(o.id)}">Refuser</button>`;
+ else if(st==="acceptee")acts=`<button class="${o.envoyeCaisse?"":"main "}tocs" data-cs="${esc(o.id)}">${o.envoyeCaisse?"Renvoyer vers la caisse":"Envoyer vers la caisse"}</button><a class="yes" href="${esc(smsHref(o,"ok"))}">Envoyer la confirmation SMS</a><button data-act="retiree" data-id="${esc(o.id)}">Commande retirée</button><button data-act="nouvelle" data-id="${esc(o.id)}">Annuler l'acceptation</button>`;
+ else acts=`<button data-act="${st==="refusee"?"nouvelle":"acceptee"}" data-id="${esc(o.id)}">${st==="refusee"?"Remettre à traiter":"Annuler le retrait"}</button>`;
+ if(st==="refusee")acts+=`<a href="${esc(smsHref(o,"no"))}">Prévenir le client</a>`;
+ return `<article class="order${st==="nouvelle"?" new":""}"><div class="oh"><h3>${esc(o.client?.nom)}<span class="pill p-${esc(st)}">${esc(lbl)}</span></h3><span class="tot">${eur(o.total)}</span></div>
+ <div class="meta">${esc(ref(o))} · retrait vers ${esc(o.retrait?.heure||"?")} · <a href="tel:${esc((o.client?.tel||"").replace(/[^\d+]/g,""))}">${esc(o.client?.tel)}</a>${when?` · reçue le ${esc(when)}`:""}${o.envoyeCaisse?" · ✓ dans la caisse":""}</div>
+ <ul class="items">${(o.lignes||[]).map(l=>`<li><span>${esc(l.q)} × ${esc(l.nom)}${l.options?.length?` <small>(${esc(l.options.map(x=>OPT[x]||x).join(", "))})</small>`:""}</span><span>${eur(l.prixUnitaire*l.q)}</span></li>`).join("")}</ul>
+ ${boxes?`<div class="box">Cookies : ${esc(boxes)}</div>`:""}${o.note?`<div class="note">${esc(o.note)}</div>`:""}
+ <div class="acts">${acts}</div></article>`}
+function renderList(){const L=ORDERS.filter(o=>inTab(o,tab));
+ if(!L.length){$("#list").innerHTML=`<div class="empty">${tab==="todo"?"Aucune commande à traiter. Les nouvelles commandes du site apparaîtront ici toutes seules.":tab==="upcoming"?"Aucune commande à venir.":"Pas encore d'historique."}</div>`;return}
+ const g={};L.forEach(o=>{const k=o.retrait?.date||"";(g[k]=g[k]||[]).push(o)});
+ const keys=Object.keys(g).sort((a,b)=>tab==="past"?((b||"")<(a||"")?-1:1):((a||"9")<(b||"9")?-1:1));
+ $("#list").innerHTML=keys.map(k=>{const os=g[k].sort((a,b)=>(a.retrait?.heure||"")<(b.retrait?.heure||"")?-1:1);const t=os.filter(o=>o.status!=="refusee").reduce((s,o)=>s+(+o.total||0),0);
+  const ev=os[0].retrait?.evenement||os[0].retrait?.lieu||"";
+  const acc=os.filter(o=>o.status==="acceptee"&&!o.envoyeCaisse);
+  return `<h2 class="group"><span>${esc(fmtDate(k))}${ev?" · "+esc(ev):""}</span><small>${os.length} commande${os.length>1?"s":""} · ${eur(t)}</small></h2>${acc.length>1&&tab!=="past"?`<button class="allcs" data-csall="${esc(acc.map(o=>o.id).join(","))}">Envoyer les ${acc.length} commandes acceptées vers la caisse</button>`:""}${os.map(card).join("")}`}).join("")}
+function render(){renderTabs();renderProd();renderList()}
+
+/* ----- actions ----- */
+const pending={};
+$("#list").addEventListener("click",async e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.dataset.id,st=b.dataset.act;const o=ORDERS.find(x=>x.id===id);if(!o)return;
+ if(st==="refusee"&&pending[id]!=="refusee"){pending[id]="refusee";b.textContent="Confirmer le refus";setTimeout(()=>{delete pending[id];if(b.isConnected)b.textContent="Refuser"},3000);return}
+ delete pending[id];b.disabled=true;
+ try{await setStatus(id,st);
+  toast({acceptee:"Acceptée : envoyez la confirmation par SMS",retiree:"Marquée comme retirée",refusee:"Refusée : prévenez le client par SMS",nouvelle:"Remise à traiter"}[st]||"Mis à jour")}
+ catch(err){b.disabled=false;toast("Échec de la mise à jour, vérifiez la connexion")}});
+async function setStatus(id,st){if(demo){const o=ORDERS.find(x=>x.id===id);o.status=st;render();return}
+ const f=fb.fs;await f.updateDoc(f.doc(fb.db,"commandes",id),{status:st,majPar:user,majLe:f.serverTimestamp()})}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;try{localStorage.setItem("cmd-tab",tab)}catch(x){}render();scrollTo(0,0)});
+
+/* ----- envoi vers la caisse (copier-coller) ----- */
+function csPayload(L){return "CHARLIES-COMMANDES:"+JSON.stringify({v:1,orders:L.map(o=>({id:o.id,client:o.client,retrait:o.retrait,lignes:o.lignes,cookies:o.cookies,total:o.total,note:o.note||""}))})}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const x=$("#shX");x.value=t;x.select();return document.execCommand("copy")}catch(_){return false}}}
+async function sendToCaisse(ids){const L=ids.map(id=>ORDERS.find(o=>o.id===id)).filter(Boolean);if(!L.length)return;const t=csPayload(L);const ok=await copyText(t);
+ $("#shX").value=t;$("#shT").textContent=ok?(L.length>1?`${L.length} commandes copiées`:"Commande copiée"):"Copiez le texte ci-dessous";
+ $("#shP").textContent=ok?"Ouvrez la caisse, onglet Agenda, puis « Coller une commande » : appuyez longuement dans le cadre et choisissez Coller.":"Sélectionnez tout le texte, copiez-le, puis collez-le dans la caisse (Agenda, « Coller une commande »).";
+ $("#sheet").hidden=false;
+ if(!demo){const f=fb.fs;L.forEach(o=>f.updateDoc(f.doc(fb.db,"commandes",o.id),{envoyeCaisse:f.serverTimestamp()}).catch(()=>{}))}else{L.forEach(o=>o.envoyeCaisse=Date.now());render()}}
+$("#list").addEventListener("click",e=>{const b=e.target.closest("[data-cs],[data-csall]");if(!b)return;sendToCaisse(b.dataset.cs?[b.dataset.cs]:b.dataset.csall.split(","))});
+$("#shC").addEventListener("click",async()=>{const ok=await copyText($("#shX").value);toast(ok?"Copié":"Copie impossible : sélectionnez le texte")});
+$("#shF").addEventListener("click",()=>{$("#sheet").hidden=true});
+
+/* ----- alerte sonore pour une nouvelle commande ----- */
+let actx=null;function ding(){try{actx=actx||new AudioContext();[0,.18].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i?1046:784;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.35);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.4)})}catch(e){}}
+document.addEventListener("click",()=>{try{actx=actx||new AudioContext();actx.resume()}catch(e){}},{once:true});
+function ingest(list){const ids=new Set(list.map(o=>o.id));
+ if(seen){const fresh=list.filter(o=>!seen.has(o.id)&&o.status==="nouvelle");if(fresh.length){ding();toast(fresh.length>1?`${fresh.length} nouvelles commandes`:`Nouvelle commande de ${(fresh[0].client?.nom||"").split(" ")[0]}`)}}
+ seen=ids;ORDERS=list;render()}
+
+/* ----- écrans ----- */
+function show(view){$("#login").hidden=view!=="login";$("#app").hidden=view!=="app";$("#tabs").hidden=view!=="app";$("#logout").hidden=view!=="app"||demo}
+function setStatusBar(t){const s=$("#status");s.hidden=!t;s.textContent=t||""}
+addEventListener("online",()=>setStatusBar(""));addEventListener("offline",()=>setStatusBar("Hors connexion : les commandes affichées peuvent ne pas être à jour."));
+
+/* ----- Firebase ----- */
+async function loadFb(){const base=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
+ const [a,au,fs]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+ const app=a.initializeApp(FIREBASE);let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(app)}
+ return {au,fs,auth:au.getAuth(app),db}}
+let unsub=null;
+function listen(){const f=fb.fs;const q=f.query(f.collection(fb.db,"commandes"),f.orderBy("createdAt","desc"),f.limit(300));
+ unsub=f.onSnapshot(q,snap=>{ingest(snap.docs.map(d=>{const x=d.data();return {...x,id:d.id,createdAt:x.createdAt?.toMillis?x.createdAt.toMillis():null,envoyeCaisse:x.envoyeCaisse?.toMillis?x.envoyeCaisse.toMillis():(x.envoyeCaisse||null)}}))},
+  err=>setStatusBar("Impossible de lire les commandes : "+(err.code==="permission-denied"?"accès refusé (vérifiez les règles Firestore).":"vérifiez la connexion.")))}
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("#em").value.trim(),pw=$("#pw").value;
+ if(!em||!pw){$("#loginErr").textContent="Saisissez votre e-mail et votre mot de passe.";return}
+ $("#loginBtn").disabled=true;$("#loginBtn").textContent="Connexion…";$("#loginErr").textContent="";
+ try{await fb.au.signInWithEmailAndPassword(fb.auth,em,pw)}
+ catch(err){$("#loginErr").textContent=/invalid|wrong|not-found|credential/.test(err.code||"")?"E-mail ou mot de passe incorrect.":err.code==="auth/too-many-requests"?"Trop d'essais, réessayez dans quelques minutes.":"Connexion impossible, vérifiez le réseau."}
+ $("#loginBtn").disabled=false;$("#loginBtn").textContent="Se connecter"});
+$("#logout").addEventListener("click",()=>{if(unsub)unsub();unsub=null;seen=null;ORDERS=[];fb.au.signOut(fb.auth)});
+
+try{const t=localStorage.getItem("cmd-tab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
+if(demo){
+ const T=todayStr(),add=n=>{const d=pd(T);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+ const ck=(nom,q)=>({id:nom,nom,categorie:"cookie",q,options:[],prixUnitaire:3.9});
+ ingest([
+  {id:"a7k2pq01",status:"nouvelle",client:{nom:"Julie Martin",tel:"06 12 34 56 78"},retrait:{type:"evenement",date:add(5),evenement:"Marché de Noël de Coubron",lieu:"Coubron (93)",heure:"11:30"},lignes:[ck("Pistache",3),ck("Praliné maison",3),{id:"latte",nom:"Latte",categorie:"chaud",q:1,options:["lait","sirop"],prixUnitaire:4.9}],cookies:{nombre:6,boites6:1,boites4:0,unites:0},total:24.9,note:"Sans noix pour le latte svp",createdAt:Date.now()-3.6e6},
+  {id:"b93hd02x",status:"acceptee",client:{nom:"Karim B.",tel:"07 98 76 54 32"},retrait:{type:"evenement",date:add(5),evenement:"Marché de Noël de Coubron",lieu:"Coubron (93)",heure:"15:00"},lignes:[ck("Kinder Bueno",2),ck("Cœur Nutella",2)],cookies:{nombre:4,boites6:0,boites4:1,unites:0},total:14,note:"",createdAt:Date.now()-8.6e7},
+  {id:"c55mm03z",status:"nouvelle",client:{nom:"Sophie L.",tel:"06 55 44 33 22"},retrait:{type:"autre",date:add(9),evenement:"",lieu:"Gagny, anniversaire",heure:"16:00"},lignes:[ck("Framboise chocolat blanc",6),ck("Spéculoos",6)],cookies:{nombre:12,boites6:2,boites4:0,unites:0},total:40,note:"Pour un anniversaire de 10 ans, possible de mettre un petit mot ?",createdAt:Date.now()-6e5},
+  {id:"d10aa04y",status:"retiree",client:{nom:"Marc D.",tel:"06 00 11 22 33"},retrait:{type:"evenement",date:add(-2),evenement:"Marché de Chelles",lieu:"Chelles",heure:"10:00"},lignes:[ck("Forêt noire",1)],cookies:{nombre:1,boites6:0,boites4:0,unites:1},total:3.9,note:"",createdAt:Date.now()-3e8}
+ ]);$("#demoNote").hidden=false;$("#who").textContent="Démo";show("app");
+}else{
+ setStatusBar("Chargement…");
+ loadFb().then(f=>{fb=f;setStatusBar(navigator.onLine?"":"Hors connexion.");
+  fb.au.onAuthStateChanged(fb.auth,u=>{if(u){user=u.email||"";$("#who").textContent=user.split("@")[0];show("app");if(!unsub)listen()}else{user="";$("#who").textContent="";show("login");$("#em").focus()}})})
+ .catch(()=>{setStatusBar("Impossible de charger Firebase. Ouvrez cette page depuis son adresse GitHub, avec une connexion internet.");show("login");$("#loginBtn").disabled=true});
+}
+}
+</script>
+</body>
+</html>
