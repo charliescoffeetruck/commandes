@@ -31,6 +31,7 @@ header{background:var(--brown);color:#f6e9dc;padding-top:env(safe-area-inset-top
 .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;max-width:760px;margin:0 auto}
 .logo{font:400 28px/1 Yellowtail,cursive;margin-right:auto}.logo small{font:500 14px Rubik,sans-serif;color:var(--kraft);margin-left:8px}
 .who{font-size:14px;color:#e6d2bf}.out{background:transparent;border:2px solid #f6e9dc55;color:#f6e9dc;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px}
+.hd{flex-wrap:wrap}@media(max-width:480px){.who{display:none}.logo small{display:none}}
 .tabs{display:flex;gap:6px;padding:0 16px 12px;max-width:760px;margin:0 auto;overflow-x:auto}
 .tab{flex:none;min-height:42px;padding:0 14px;border-radius:999px;border:0;background:#ffffff1a;color:#f6e9dc;font-weight:600;font-size:15px}
 .tab[aria-selected=true]{background:#f6e9dc;color:var(--brown)}
@@ -38,7 +39,7 @@ header{background:var(--brown);color:#f6e9dc;padding-top:env(safe-area-inset-top
 .status{font-size:13px;padding:6px 16px;text-align:center;background:#00000033;color:#e6d2bf}
 </style>
 <header>
-  <div class="hd"><div class="logo">Charlie's<small>Commandes</small></div><span class="who" id="who"></span><button class="out" id="logout" hidden>Déconnexion</button></div>
+  <div class="hd"><div class="logo">Charlie's<small>Commandes</small></div><span class="who" id="who"></span><button class="out" id="agOpen" hidden>🌐 Agenda</button><button class="out" id="logout" hidden>Déconnexion</button></div>
   <div class="tabs" id="tabs" role="tablist" hidden></div>
   <div class="status" id="status" hidden></div>
 </header>
@@ -92,6 +93,7 @@ main{padding:16px 0 40px}
 .sheet h3{margin:0 0 6px;font-size:20px}.sheet p{margin:0 0 10px;color:var(--soft);font-size:15px}
 .sheet textarea{width:100%;height:120px;font-size:13px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
 .sheet .row{display:flex;gap:8px;margin-top:10px}.sheet .row button{flex:1;min-height:46px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+#agSheet{max-height:85vh;overflow:auto}.agl{list-style:none;margin:8px 0 0;padding:0;font-size:15px}.agl li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.agl small{color:var(--soft)}
 .sheet .row .main{background:var(--rasp);border-color:var(--rasp);color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);background:var(--brown);color:#f6e9dc;padding:12px 18px;border-radius:999px;transition:transform .25s,visibility .25s;z-index:30;font-weight:500;visibility:hidden}
 .toast.on{transform:translateX(-50%);visibility:visible}
@@ -103,6 +105,7 @@ main{padding:16px 0 40px}
   <div id="list"></div>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="agSheet" hidden><h3>Agenda du site</h3><p id="agInfo">Dans la caisse : onglet Agenda, « Publier l’agenda sur le site », puis Copier. Puis collez ici (appui long, Coller) et touchez Publier.</p><textarea id="agX" placeholder="Collez ici le texte copié depuis la caisse (il commence par CA:)"></textarea><div id="agPrev"></div><p class="err" id="agErr" role="alert"></p><div class="row"><button class="main" id="agPub">Publier sur le site</button><button id="agClose">Fermer</button></div></div>
 <div class="sheet" id="sheet" hidden><h3 id="shT">Commande copiée</h3><p id="shP"></p><textarea id="shX" readonly onfocus="this.select()" onclick="this.setSelectionRange(0,this.value.length)"></textarea><div class="row"><button class="main" id="shC">Copier à nouveau</button><button id="shF">Fermer</button></div></div>
 
 <script>
@@ -194,6 +197,22 @@ $("#list").addEventListener("click",e=>{const b=e.target.closest("[data-cs],[dat
 $("#shC").addEventListener("click",async()=>{const ok=await copyText($("#shX").value);toast(ok?"Copié":"Copie impossible : sélectionnez le texte")});
 $("#shF").addEventListener("click",()=>{$("#sheet").hidden=true});
 
+/* ----- agenda du site (collé depuis la caisse) ----- */
+function agParse(t){t=String(t||"").replace(/[\u200B-\u200D\uFEFF]/g,"");const m=t.match(/CA:\s*/i);if(!m)throw 0;let z=t.slice(m.index+m[0].length).replace(/[^A-Za-z0-9+/]/g,"");while(z.length%4)z+="=";
+ const b=atob(z),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));if(!o||!Array.isArray(o.e))throw 0;
+ return o.e.filter(a=>Array.isArray(a)&&/^\d{4}-\d{2}-\d{2}$/.test(a[0])).slice(0,30).map(a=>({d:a[0],n:String(a[1]||"").slice(0,80),l:String(a[2]||"").slice(0,80),h:String(a[3]||"").slice(0,40)}))}
+const agList=L=>L.length?`<ul class="agl">${L.map(e=>`<li><span>${esc(e.n||"Marché")}<br><small>${esc(e.l)}${e.h?" · "+esc(e.h):""}</small></span><b>${esc(fmtDate(e.d))}</b></li>`).join("")}</ul>`:`<p class="demo">Aucune date.</p>`;
+let agNew=null;
+async function agShowCurrent(){if(demo){$("#agPrev").innerHTML="";return}try{const f=fb.fs,snap=await f.getDoc(f.doc(fb.db,"site","agenda"));const L=snap.exists()?(snap.data().events||[]):[];
+ if(!agNew)$("#agPrev").innerHTML=`<p class="demo" style="text-align:left;margin:10px 0 0">Actuellement sur le site :</p>`+agList(L.filter(e=>e.d>=todayStr()))}catch(e){}}
+$("#agOpen").addEventListener("click",()=>{agNew=null;$("#agX").value="";$("#agErr").textContent="";$("#agSheet").hidden=false;agShowCurrent()});
+$("#agClose").addEventListener("click",()=>{$("#agSheet").hidden=true});
+$("#agX").addEventListener("input",()=>{$("#agErr").textContent="";try{agNew=agParse($("#agX").value);$("#agPrev").innerHTML=`<p class="demo" style="text-align:left;margin:10px 0 0">Sera publié :</p>`+agList(agNew)}catch(e){agNew=null;if($("#agX").value.trim())$("#agErr").textContent="Texte non reconnu : recopiez-le depuis la caisse (« Publier l’agenda sur le site », Copier)."}});
+$("#agPub").addEventListener("click",async()=>{if(!agNew){$("#agErr").textContent="Collez d’abord le texte copié depuis la caisse.";return}const b=$("#agPub");b.disabled=true;
+ try{if(!demo){const f=fb.fs;await f.setDoc(f.doc(fb.db,"site","agenda"),{events:agNew,maj:f.serverTimestamp(),par:user})}
+  toast(`Agenda publié : ${agNew.length} date${agNew.length>1?"s":""}`);$("#agSheet").hidden=true}
+ catch(e){$("#agErr").textContent="Échec de la publication, vérifiez la connexion."}b.disabled=false});
+
 /* ----- alerte sonore pour une nouvelle commande ----- */
 let actx=null;function ding(){try{actx=actx||new AudioContext();[0,.18].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i?1046:784;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.35);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.4)})}catch(e){}}
 document.addEventListener("click",()=>{try{actx=actx||new AudioContext();actx.resume()}catch(e){}},{once:true});
@@ -202,7 +221,7 @@ function ingest(list){const ids=new Set(list.map(o=>o.id));
  seen=ids;ORDERS=list;render()}
 
 /* ----- écrans ----- */
-function show(view){$("#login").hidden=view!=="login";$("#app").hidden=view!=="app";$("#tabs").hidden=view!=="app";$("#logout").hidden=view!=="app"||demo}
+function show(view){$("#login").hidden=view!=="login";$("#app").hidden=view!=="app";$("#tabs").hidden=view!=="app";$("#logout").hidden=view!=="app"||demo;$("#agOpen").hidden=view!=="app"}
 function setStatusBar(t){const s=$("#status");s.hidden=!t;s.textContent=t||""}
 addEventListener("online",()=>setStatusBar(""));addEventListener("offline",()=>setStatusBar("Hors connexion : les commandes affichées peuvent ne pas être à jour."));
 
